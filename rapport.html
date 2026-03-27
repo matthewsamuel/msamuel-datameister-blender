@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case Study: Intelligent Blender MCP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-btn.active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+        }
+        pre {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            overflow-x: auto;
+            font-size: 0.78rem;
+            line-height: 1.7;
+        }
+        .token-key   { color: #7dd3fc; }
+        .token-str   { color: #86efac; }
+        .token-cmt   { color: #64748b; font-style: italic; }
+        .token-kw    { color: #c084fc; }
+        .token-fn    { color: #fbbf24; }
+        .token-new   { background: #14532d44; border-left: 3px solid #4ade80; padding-left: 0.5rem; display: block; }
+        .badge-new   { background:#dcfce7; color:#16a34a; font-size:0.6rem; font-weight:800;
+                       padding:2px 7px; border-radius:9999px; text-transform:uppercase; letter-spacing:.05em; }
+        .diff-added  { background:#f0fdf4; border-left:4px solid #22c55e; padding:.75rem 1rem; border-radius:0 .5rem .5rem 0; }
+        .diff-removed{ background:#fef2f2; border-left:4px solid #ef4444; padding:.75rem 1rem; border-radius:0 .5rem .5rem 0; }
+        .signal-box  { background:#1e293b; border:1px solid #334155; border-radius:.75rem; padding:1rem; font-family:monospace; font-size:.75rem; }
+        .signal-good { color:#4ade80; }
+        .signal-bad  { color:#f87171; }
+        .signal-dim  { color:#475569; }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 leading-relaxed">
+
+<!-- Header -->
+<header class="bg-white border-b sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 p-2 rounded-lg">
+                <i data-lucide="cpu" class="text-white w-6 h-6"></i>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight">Blender <span class="text-blue-600">MCP</span> Case Study</h1>
+        </div>
+        <div class="text-right">
+            <p class="text-xs font-bold text-blue-600 uppercase tracking-widest">Sollicitatie Datameister</p>
+            <p class="text-sm font-semibold text-slate-800">Matthew Samuel</p>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-6 py-10">
+
+    <!-- Tabs -->
+    <div class="flex gap-8 border-b mb-8 overflow-x-auto">
+        <button onclick="openTab('logica')"    id="btn-logica"    class="tab-btn active pb-3 font-semibold text-slate-600 hover:text-blue-600 transition whitespace-nowrap">1. Huidige Logica</button>
+        <button onclick="openTab('upgrade')"   id="btn-upgrade"   class="tab-btn pb-3 font-semibold text-slate-600 hover:text-blue-600 transition whitespace-nowrap">2. De Upgrade</button>
+        <button onclick="openTab('resultaten')" id="btn-resultaten" class="tab-btn pb-3 font-semibold text-slate-600 hover:text-blue-600 transition whitespace-nowrap">3. Resultaten & Prompts</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ TAB 1 -->
+    <div id="logica" class="tab-content active space-y-8">
+
+        <!-- Hoe het werkt -->
+        <div class="bg-white border rounded-2xl p-6 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i data-lucide="workflow" class="text-blue-600 w-5 h-5"></i> Hoe de MCP werkt
+            </h3>
+            <div class="grid md:grid-cols-4 gap-3 text-center text-xs">
+                <div class="bg-slate-50 rounded-xl p-3 border">
+                    <i data-lucide="message-square" class="w-5 h-5 mx-auto mb-2 text-slate-500"></i>
+                    <p class="font-semibold text-slate-700">Prompt</p>
+                    <p class="text-slate-400 mt-1">Je geeft een instructie in natuurlijke taal</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 border">
+                    <i data-lucide="cpu" class="w-5 h-5 mx-auto mb-2 text-blue-500"></i>
+                    <p class="font-semibold text-slate-700">LLM schrijft code</p>
+                    <p class="text-slate-400 mt-1">Claude genereert <code>bpy</code> Python-code</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 border">
+                    <i data-lucide="zap" class="w-5 h-5 mx-auto mb-2 text-yellow-500"></i>
+                    <p class="font-semibold text-slate-700">MCP voert uit</p>
+                    <p class="text-slate-400 mt-1">TCP-server stuurt code naar Blender's main thread</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 border">
+                    <i data-lucide="image" class="w-5 h-5 mx-auto mb-2 text-green-500"></i>
+                    <p class="font-semibold text-slate-700">Feedback</p>
+                    <p class="text-slate-400 mt-1">Stdout + screenshot terug naar Claude</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-400 mt-4 italic">De MCP draait als Blender addon en luistert op poort 9876. Elke tool call (execute_code, get_scene_info, download asset, …) komt binnen als JSON en wordt uitgevoerd zonder handmatige tussenkomst.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 items-stretch">
+            <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+                <h3 class="font-bold flex items-center gap-2 text-slate-800">
+                    <i data-lucide="check-circle" class="text-green-500 w-5 h-5"></i> mcpOriginal.py
+                </h3>
+                <ul class="space-y-2 text-sm text-slate-600">
+                    <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">•</span><span>Python code uitvoeren in Blender via MCP.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">•</span><span>Viewport screenshot als visuele feedback.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">•</span><span>PolyHaven, Sketchfab, Hyper3D &amp; Hunyuan3D integratie.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">•</span><span>Scene info: max 10 objecten, enkel <code>location</code>.</span></li>
+                </ul>
+                <div class="p-3 bg-slate-900 rounded-xl text-xs font-mono text-blue-400 border border-slate-700">
+                    User → LLM → MCP → Blender → stdout + screenshot → LLM
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 p-6 rounded-2xl space-y-3">
+                <h3 class="font-bold text-amber-800 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i> Wat ontbrak
+                </h3>
+                <ul class="space-y-2 text-sm text-amber-800">
+                    <li class="flex items-start gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                        <span>Geen positie-feedback — model wist niet waar objecten terecht kwamen.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                        <span>Geen bounding boxes — overlappende of zwevende objecten ondetecteerbaar.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                        <span><code>mathutils</code> niet beschikbaar in uitgevoerde code — vector math crasht.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+                        <span>Geen camera-sturing — screenshot bestond al, maar de camera kon niet gericht worden op een specifiek object.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ TAB 2 -->
+    <div id="upgrade" class="tab-content space-y-10">
+
+        <div class="bg-blue-600 text-white px-8 py-5 rounded-2xl shadow-lg">
+            <h2 class="text-xl font-bold">Van "Blind Execution" naar "State-Aware Reasoning"</h2>
+            <p class="text-blue-100 text-sm mt-1">Na elke actie krijgt de AI een JSON-snapshot van de werkelijke scene-state — geen pixel-analyse meer nodig.</p>
+        </div>
+
+        <!-- 3 wijzigingen -->
+        <div>
+            <h3 class="text-xl font-bold mb-5 flex items-center gap-2">
+                <i data-lucide="git-compare" class="text-blue-600 w-5 h-5"></i>
+                3 Gerichte Wijzigingen in <code class="text-blue-600 bg-blue-50 px-1 rounded text-sm">mcpUpdated.py</code>
+            </h3>
+            <div class="space-y-3">
+
+                <div class="bg-white border-2 border-green-200 rounded-xl p-4 flex items-start gap-4 shadow-sm">
+                    <span class="bg-green-100 text-green-700 font-bold text-xs rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <p class="font-semibold text-slate-800 text-sm"><code>get_scene_info</code> — Kern-verbetering</p>
+                            <span class="badge-new">Kern</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-xs mt-2">
+                            <div class="diff-removed">
+                                <p class="font-bold text-red-700 mb-1">Origineel</p>
+                                <p class="text-red-600">Max <strong>10 objecten</strong></p>
+                                <p class="text-red-600">Enkel <code>location</code></p>
+                                <p class="text-red-600">Geen scale / rotation</p>
+                                <p class="text-red-600">Geen bounding box</p>
+                                <p class="text-red-600">Geen dimensies</p>
+                            </div>
+                            <div class="diff-added">
+                                <p class="font-bold text-green-700 mb-1">Bijgewerkt</p>
+                                <p class="text-green-700"><strong>Alle objecten</strong> (geen limiet)</p>
+                                <p class="text-green-700"><code>location</code> + <code>rotation_euler</code></p>
+                                <p class="text-green-700"><code>scale</code> + <code>visible</code> + <code>parent</code></p>
+                                <p class="text-green-700"><code>bbox_min</code> / <code>bbox_max</code> (world-space)</p>
+                                <p class="text-green-700"><code>dimensions</code> [x, y, z] in meters</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border-2 border-green-200 rounded-xl p-4 flex items-start gap-4 shadow-sm">
+                    <span class="bg-green-100 text-green-700 font-bold text-xs rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <p class="font-semibold text-slate-800 text-sm"><code>execute_code</code> — Automatische scene delta</p>
+                            <span class="badge-new">Kern</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-xs mt-2">
+                            <div class="diff-removed">
+                                <p class="font-bold text-red-700 mb-1">Origineel</p>
+                                <p class="text-red-600">Exec-namespace: alleen <code>bpy</code> (<code>mathutils</code> niet doorgegeven)</p>
+                                <p class="text-red-600">Geeft terug: stdout + "executed: true"</p>
+                                <p class="text-red-600">Geen info over wat veranderde</p>
+                            </div>
+                            <div class="diff-added">
+                                <p class="font-bold text-green-700 mb-1">Bijgewerkt</p>
+                                <p class="text-green-700">Namespace: <code>bpy</code> + <strong><code>mathutils</code></strong></p>
+                                <p class="text-green-700">Geeft ook terug: <code>scene_delta</code></p>
+                                <p class="text-green-700">→ <code>added</code> / <code>removed</code> / <code>moved</code></p>
+                                <p class="text-green-700">→ <code>total_objects</code> na executie</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border-2 border-blue-200 rounded-xl p-4 flex items-start gap-4 shadow-sm">
+                    <span class="bg-blue-100 text-blue-700 font-bold text-xs rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <p class="font-semibold text-slate-800 text-sm"><code>smart_camera_frame</code> — Nieuw MCP-commando</p>
+                            <span class="badge-new">Nieuw</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            In het origineel heeft de AI geen manier om de viewport-camera te sturen via het MCP-protocol. Na elke plaatsing of import moet de gebruiker handmatig in Blender op <strong>Numpad .</strong> drukken om het geselecteerde object in beeld te krijgen.
+                        </p>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            <code>smart_camera_frame</code> voegt dit toe als aanroepbaar commando: de AI kan na een plaatsing direct de camera richten op de geselecteerde objecten via <code>view3d.camera_to_view_selected</code>. Dit sluit de feedback-loop — de screenshot die daarna wordt gemaakt toont altijd het relevante object, in plaats van een willekeurig camerastandpunt.
+                        </p>
+                        <div class="mt-3 grid grid-cols-2 gap-3 text-xs">
+                            <div class="diff-removed">
+                                <p class="font-bold text-red-700 mb-1">Origineel</p>
+                                <p class="text-red-600">Screenshot mogelijk, maar camera niet stuurbaar</p>
+                                <p class="text-red-600">Na plaatsing toont foto het oude standpunt</p>
+                                <p class="text-red-600">Handmatig Numpad . vereist in Blender</p>
+                            </div>
+                            <div class="diff-added">
+                                <p class="font-bold text-green-700 mb-1">Bijgewerkt</p>
+                                <p class="text-green-700">AI roept <code>smart_camera_frame</code> aan</p>
+                                <p class="text-green-700">Camera springt naar geselecteerde objecten</p>
+                                <p class="text-green-700">Volgende screenshot toont altijd het juiste object</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Voor/na response vergelijking -->
+        <div>
+            <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                <i data-lucide="zap" class="text-yellow-500 w-5 h-5"></i>
+                Wat ziet de LLM nu vs vroeger na één <code class="bg-slate-100 px-1 rounded text-sm">execute_code</code> — <span class="text-slate-400 font-normal text-base">mcpOriginal</span> vs <span class="text-green-600 font-normal text-base">mcpUpdated</span>
+            </h3>
+            <div class="grid md:grid-cols-2 gap-6">
+
+                <div>
+                    <p class="text-xs font-bold text-red-500 uppercase tracking-widest mb-2 flex items-center gap-1">
+                        <i data-lucide="x-circle" class="w-3 h-3"></i> mcpOriginal.py
+                    </p>
+                    <div class="signal-box text-xs">
+<span class="signal-dim">// Response na execute_code("...")</span>
+{
+  <span class="signal-bad">"executed"</span>: <span class="text-orange-300">true</span>,
+  <span class="signal-bad">"result"</span>:   <span class="text-slate-300">"Spelers geplaatst\n"</span>
+}
+
+<span class="signal-dim">// LLM weet niet:</span>
+<span class="signal-dim">// - hoeveel objecten zijn er nu?</span>
+<span class="signal-dim">// - waar staan ze?</span>
+<span class="signal-dim">// - zijn benen op de juiste Z?</span>
+<span class="signal-dim">// → moet screenshot analyseren</span>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-xs font-bold text-green-500 uppercase tracking-widest mb-2 flex items-center gap-1">
+                        <i data-lucide="check-circle" class="w-3 h-3"></i> mcpUpdated.py — volledige coördinaten
+                    </p>
+                    <div class="signal-box text-xs">
+<span class="signal-dim">// Stap 1 — execute_code geeft scene_delta terug</span>
+{
+  <span class="signal-good">"executed"</span>: <span class="text-orange-300">true</span>,
+  <span class="signal-good">"result"</span>: <span class="text-slate-300">"Spelers geplaatst\n"</span>,
+  <span class="signal-good">"scene_delta"</span>: {
+    <span class="signal-good">"added"</span>:  <span class="text-slate-300">["P0_torso","P0_hoofd","P0_dijL"...]</span>,
+    <span class="signal-good">"removed"</span>: <span class="text-slate-300">[]</span>,
+    <span class="signal-good">"moved"</span>:   <span class="text-slate-300">["Stoel0_zit"]</span>,
+    <span class="signal-good">"total_objects"</span>: <span class="text-orange-300">187</span>
+  }
+}
+
+<span class="signal-dim">// Stap 2 — get_scene_info geeft per object EXACTE data</span>
+{
+  <span class="signal-good">"name"</span>: <span class="text-slate-300">"P0_torso"</span>,
+  <span class="signal-good">"location"</span>:       <span class="text-orange-300">[3.300, 0.000, 0.820]</span>,
+  <span class="signal-good">"rotation_euler"</span>: <span class="text-orange-300">[0.000, 0.000, 1.047]</span>,
+  <span class="signal-good">"scale"</span>:          <span class="text-orange-300">[1.000, 1.000, 1.000]</span>,
+  <span class="signal-good">"visible"</span>:        <span class="text-orange-300">true</span>,
+  <span class="signal-good">"parent"</span>:         <span class="text-slate-300">"Speler0"</span>,
+  <span class="signal-good">"bbox_min"</span>:       <span class="text-orange-300">[3.050, -0.200, 0.470]</span>,
+  <span class="signal-good">"bbox_max"</span>:       <span class="text-orange-300">[3.550,  0.200, 1.170]</span>,
+  <span class="signal-good">"dimensions"</span>:    <span class="text-orange-300">[0.500, 0.400, 0.700]</span>
+}
+<span class="signal-dim">// → Claude weet: torso staat op Z=0.82m</span>
+<span class="signal-dim">// → onderkant bbox Z=0.47 = exact de stoel-hoogte</span>
+<span class="signal-good">// → geen pixel-gokwerk meer nodig</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ TAB 3 -->
+    <div id="resultaten" class="tab-content space-y-12">
+
+        <!-- Prompts -->
+        <section class="space-y-5">
+            <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="terminal" class="text-blue-600"></i> Gebruikte Prompts
+            </h3>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 text-xs shadow-sm space-y-2">
+                    <span class="font-bold text-blue-600 block text-sm">Prompt 1 — Basis Structuur</span>
+                    <p class="text-slate-600 italic leading-relaxed">"Maak een ovale pokertafel met groen vilt, houten rand en poten. Leg er chips en kaarten op (straight flush). Zorg voor 6 Minecraft-stijl spelers rondom de tafel die tegen elkaar spelen."</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 text-xs shadow-sm space-y-2">
+                    <span class="font-bold text-blue-600 block text-sm">Prompt 2 — Texturering & Pose</span>
+                    <p class="text-slate-600 italic leading-relaxed">"Geef alles mooie procedurele texturen (hout, vilt, leer, stof, huid). Zet de spelers in een geloofwaardige zithouding op stoelen met armen op tafel. Zorg dat haar correct zit en spelers exact op de stoel zitten."</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 text-xs shadow-sm space-y-2">
+                    <span class="font-bold text-blue-600 block text-sm">Prompt 3 — Kamer & Detail</span>
+                    <p class="text-slate-600 italic leading-relaxed">"Plaats de pokertafel in een slaapkamer (wanden, parketvloer, bed, nachtkastje, kledingkast, bureau, stoel, vloerlamp). Bekijk alle assets individueel en verbeter: ledematen, dekbed met plooien, kastdetails en verlichting."</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl border-2 border-green-200 text-xs shadow-sm space-y-2">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-green-700 block text-sm">Prompt 4 — Post-Update Precisie Correctie</span>
+                        <span class="badge-new">State-Aware</span>
+                    </div>
+                    <p class="text-slate-600 italic leading-relaxed">"Corrigeer de verkeerd geplaatste ledematen in de scène. Gebruik expliciet de <strong>scene_summary</strong> (objectnamen, types en coördinaten) om de relevante lichaamsdelen te identificeren en correct te positioneren t.o.v. de zittende personages. Zorg dat de wielen van de bureaustoel correct onder de stoel geplaatst zijn en niet zweven. Voeg bij één personage een afro kapsel toe. Gebruik de screenshot enkel als visuele controle — baseer positionele correcties primair op de scene_summary."</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Voor / Na renders -->
+        <div class="grid md:grid-cols-2 gap-8 border-t pt-10">
+
+            <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-red-100 p-2 rounded-lg"><i data-lucide="eye-off" class="text-red-600 w-5 h-5"></i></div>
+                    <h3 class="text-xl font-bold text-slate-800">Vóór MCP Update</h3>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border shadow-sm">
+                    <div class="relative rounded-xl overflow-hidden border border-red-200">
+                        <img src="pre_update_pokerroom.png" alt="Voor MCP update" class="w-full">
+                        <div class="absolute bottom-0 left-0 right-0 bg-red-800/80 text-white text-[10px] font-bold p-2 uppercase tracking-tight flex items-center gap-1">
+                            <i data-lucide="alert-triangle" class="w-3 h-3"></i> Blind Execution — LLM vertrouwde enkel op pixels
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-green-100 p-2 rounded-lg"><i data-lucide="eye" class="text-green-600 w-5 h-5"></i></div>
+                    <h3 class="text-xl font-bold text-slate-800">Ná MCP Update</h3>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border-2 border-blue-100 shadow-md">
+                    <div class="relative rounded-xl overflow-hidden border border-green-200">
+                        <img src="post_update_pokerroom.png" alt="Na MCP update" class="w-full">
+                        <div class="absolute bottom-0 left-0 right-0 bg-green-800/80 text-white text-[10px] font-bold p-2 uppercase tracking-tight flex items-center gap-1">
+                            <i data-lucide="check-circle" class="w-3 h-3"></i> State-Aware — positie uit JSON, niet uit pixels
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inspiratie -->
+        <div class="border-t pt-8">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i data-lucide="map" class="text-blue-600 w-5 h-5"></i> Inspiratiebron
+            </h3>
+            <div class="bg-white border rounded-2xl p-5 flex flex-col md:flex-row gap-6 shadow-sm">
+                <div class="md:w-48 flex-shrink-0 rounded-xl overflow-hidden border border-slate-200">
+                    <img src="inspiratie_room_blog.png" alt="Inspiratie slaapkamer" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 space-y-3">
+                    <h4 class="font-bold text-slate-800">Blog Ruben (Datameister co-founder)</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Slaapkamer nagebouwd op basis van de referentie uit de blog over programmatic 3D. Zelfde compositie: bed links, kast achter, bureau rechts.
+                    </p>
+                    <a href="https://blog.datameister.ai/why-the-future-of-3d-generative-ai-is-programmatic" target="_blank"
+                       class="text-blue-600 text-sm font-bold flex items-center gap-1 hover:underline">
+                        Lees de blog post <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conclusie -->
+    <section class="mt-14 bg-slate-900 text-white px-8 py-7 rounded-2xl border-b-4 border-blue-600">
+        <h3 class="text-lg font-bold mb-2">Conclusie</h3>
+        <p class="text-slate-400 text-sm leading-relaxed max-w-3xl">
+            Visuele feedback alleen volstaat niet voor technische 3D-taken. Met <code class="text-blue-400">scene_delta</code>, <code class="text-blue-400">bbox</code> en <code class="text-blue-400">dimensions</code> weet het model exact waar elk object staat en wat er veranderde — zonder een pixel te analyseren.
+        </p>
+    </section>
+
+</main>
+
+<script>
+    lucide.createIcons();
+    function openTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active','text-blue-600'); b.classList.add('text-slate-600'); });
+        document.getElementById(tabId).classList.add('active');
+        const btn = document.getElementById('btn-' + tabId);
+        btn.classList.add('active','text-blue-600');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        lucide.createIcons();
+    }
+</script>
+</body>
+</html>
